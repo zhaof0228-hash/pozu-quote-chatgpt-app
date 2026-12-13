@@ -54,21 +54,26 @@ function calculateQuote(input: {
 }) {
   const projectionArea = round2((input.widthMm * input.heightMm) / 1_000_000 * input.quantity);
   const expandedArea = round2(projectionArea * PRICES.expandedCoeff);
-  const doorLeaves = Math.max(1, Math.ceil(input.widthMm / 500)) * input.quantity;
+  const doorLeaves = input.includeDoor
+    ? Math.max(1, Math.ceil(input.widthMm / 500)) * input.quantity
+    : 0;
   const hinges = doorLeaves * 6;
   const lightMeters = input.includeLight ? round2(projectionArea) : 0;
 
-  const cabinetUnit =
+  const cabinetUnit = roundYuan(
     PRICES.cabinetPerProjectionM2[input.material] *
-    PRICES.boardThicknessCoeff[input.boardThicknessMm];
+      PRICES.boardThicknessCoeff[input.boardThicknessMm]
+  );
 
   const lines = [
-    { name: "柜体（投影面积）", quantity: projectionArea, unit: "㎡", unitPrice: roundYuan(cabinetUnit), amount: roundYuan(projectionArea * cabinetUnit) },
+    { name: "柜体（投影面积）", quantity: projectionArea, unit: "㎡", unitPrice: cabinetUnit, amount: roundYuan(projectionArea * cabinetUnit) },
     ...(input.includeDoor
-      ? [{ name: "柜门（展开面积）", quantity: projectionArea, unit: "㎡", unitPrice: PRICES.doorPerM2, amount: roundYuan(projectionArea * PRICES.doorPerM2) }]
+      ? [
+          { name: "柜门（展开面积）", quantity: projectionArea, unit: "㎡", unitPrice: PRICES.doorPerM2, amount: roundYuan(projectionArea * PRICES.doorPerM2) },
+          { name: "铰链（进口）", quantity: hinges, unit: "只", unitPrice: PRICES.hingeEach, amount: hinges * PRICES.hingeEach },
+          { name: "反弹器/拉手", quantity: doorLeaves, unit: "只", unitPrice: PRICES.handleEach, amount: doorLeaves * PRICES.handleEach },
+        ]
       : []),
-    { name: "铰链（进口）", quantity: hinges, unit: "只", unitPrice: PRICES.hingeEach, amount: hinges * PRICES.hingeEach },
-    { name: "反弹器/拉手", quantity: doorLeaves, unit: "只", unitPrice: PRICES.handleEach, amount: doorLeaves * PRICES.handleEach },
     ...(input.drawers > 0
       ? [{ name: "抽屉", quantity: input.drawers, unit: "个", unitPrice: PRICES.drawerEach, amount: input.drawers * PRICES.drawerEach }]
       : []),
